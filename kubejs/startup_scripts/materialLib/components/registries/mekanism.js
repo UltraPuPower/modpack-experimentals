@@ -1,6 +1,7 @@
 // priority: 99998
 // requires: mekanism
 // author: UltraPuPower1
+ComponentBuilder.addType('chemical');
 
 ComponentHandler.create('dirty_slurry')
     .setComponentState('liquid')

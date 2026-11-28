@@ -22,7 +22,7 @@ What is the type of all of these attributes?
 |-|-|
 |Id|String (unique)|
 |State|Enum (premade)|
-|Type|Enum (premade)|
+|Type|Enum (premade and loaded)|
 |Loader|Enum (loaded)|
 |Castable|boolean|
 |Liquid value|int|
@@ -69,8 +69,8 @@ Legend:
 |State|X||||
 |Type|X||||
 |Loader|X||||
-|Castable|X|X|||
-|Liquid value|X|X|||
+|Castable|X|X*|||
+|Liquid value|X|X*|||
 |Dependencies|X|X|X|X|
 
 |Texture Set|Set|Delete|Add|Remove|
@@ -84,3 +84,5 @@ Legend:
 |Symbol|X|X|||
 |Protons|X|X|||
 |Neutrons|X|X|||
+
+*can be reset to a basis value

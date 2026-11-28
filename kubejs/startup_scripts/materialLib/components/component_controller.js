@@ -1,5 +1,5 @@
 // priority: 99999
-const componentConsole = Java.createConsole("MaterialLib/Component Console");
+const componentConsole = Java.createConsole("MaterialLib/Component Console (deprecated)");
 
 /**
  * @typedef {Object} ComponentObject

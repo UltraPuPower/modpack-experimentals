@@ -31,6 +31,7 @@ What is the type of all of these attributes?
 |Texture Set|Type|
 |-|-|
 |Id|String (unique)|
+|Location|String|
 
 |Isotope|Type|
 |-|-|
@@ -60,8 +61,8 @@ Legend:
 |Primary color|X||||
 |Secondary color|X|X|||
 |Composite|X|X|X|X|
-|Item overrides|X|X|X|X|
-|Texture overrides|X|X|X|X|
+|Item overrides||X|X|X|
+|Texture overrides||X|X|X|
 
 |Component|Set|Delete|Add|Remove|
 |-|-|-|-|-|

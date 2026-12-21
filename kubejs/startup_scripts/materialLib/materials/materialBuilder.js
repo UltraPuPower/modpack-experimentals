@@ -19,8 +19,6 @@
  * @property {Object} itemOverrides - Sets an item to replace a component
  */
 
-const testmaterialList = [];
-
 function MaterialBuilder() {
     return this
 };
@@ -28,21 +26,25 @@ function MaterialBuilder() {
 (()=>{
     MaterialBuilder.materialTable = {};
 
+    MaterialBuilder.materials = new Array();
+
     MaterialBuilder.materialTypes = {
         'composite': {components: ['dust']},
-        'metal': {components: ['block', 'nugget', 'plate', 'liquid'], materialProperties: {melting_point: 400, toughness: 50}},
-        'salt': {components: ['dust_block'], materialProperties: {compressionlevel: 4}},
+        'metal': {components: ['block', 'nugget', 'plate', 'liquid'], properties: {melting_point: 400, toughness: 50}},
+        'salt': {components: ['dust_block'], properties: {compressionlevel: 4}},
         'plastic': {components: ['block', 'liquid']},
         'gem': {components: ['gem_block']}
     };
 
+    const customConsole = Java.createConsole("MaterialLib/Material Console");
+
     function findNestedComponents(material, component, grade) {
-        if (grade > 30) {console.error(`Nested component 30 deep, breaking (${component})`); return;}
+        if (grade > 30) {customConsole.error(`Nested component 30 deep, breaking (${component})`); return;}
         if (component == '') return
         let dependencies = [];
         let result = [];
         let foundComponent = global.ComponentList.find(storedComponent => storedComponent.id == component);
-        if (!foundComponent) {console.error(`Component "${component}" does not exist (at material: "${material}")`); return}
+        if (!foundComponent) {customConsole.error(`Component "${component}" does not exist (at material: "${material}")`); return}
         dependencies = foundComponent.dependencies;
         if (dependencies) dependencies.forEach(dependency => findNestedComponents(material, dependency, grade+1).forEach(element => result.pushUnique(element)));
         result.pushUnique(component);
@@ -50,80 +52,115 @@ function MaterialBuilder() {
     };
 
     MaterialBuilder.prototype.create = function(materialId) {
-        this.materialId = materialId
-        console.log(`Starting material registry for "${this.materialId}"`);
+        this.id = materialId;
+        this.colors = {};
+        this.components = [];
+        this.itemOverrides = {};
+        this.textureOverrides = {};
+        this.properties = {};
+        this.materialType = '';
+        customConsole.log(`Starting material registry for "${this.id}"`);
         return this
     };
 
-    MaterialBuilder.prototype.setColors = function(primary, secondary) {
-        this.colors = {};
-        this.colors.primary = primary;
-        this.colors.secondary = secondary || false;
+    MaterialBuilder.prototype.setPrimaryColor = function(color) {
+        this.colors.primary = color;
         return this
     };
+
+    MaterialBuilder.prototype.setSecondaryColor = function(color) {
+        this.colors.secondary = color;
+        return this
+    };
+
 
     MaterialBuilder.prototype.setComposition = function(composition) {
-        this.composition = composition
+        this.composition = composition;
         return this
     };
 
-    MaterialBuilder.prototype.setComponents = function(components) {
-        if (!this.components) this.components = [];
-        components.forEach(component => findNestedComponents(this.materialId, component, 1).forEach(element => this.components.pushUnique(element)));
+    MaterialBuilder.prototype.addComponents = function(components) {
+        components.forEach(component => {
+            findNestedComponents(this.id, component, 1).forEach(element => {
+                this.components.pushUnique(element);
+            });
+        });
         return this;
     };
 
     MaterialBuilder.prototype.setTextureSet = function(textureSet) {
-        this.textureSet = textureSet
+        const setIndex = TextureSetBuilder.setTable[textureSet];
+        if (typeof setIndex != 'number') {
+            customConsole.error(`Unknown texture set for material ${this.id}: ${textureSet}`);
+            return this;
+        }
+
+        this.textureSet = textureSet;
         return this
     };
 
-    MaterialBuilder.prototype.addCustomTextures = function(textureObjects) {
-        this.textureOverrides = {};
-        textureObjects.forEach(element => this.textureOverrides[element.component] = element.location);
+    MaterialBuilder.prototype.addItemOverride = function(component, item) {
+        this.itemOverrides[component] = item;
         return this
     };
 
     MaterialBuilder.prototype.addItemOverrides = function(itemOverrides) {
-        this.itemOverrides = {};
-        itemOverrides.forEach(override => this.itemOverrides[override.component] = override.item);
+        itemOverrides.forEach(override => {
+            this.itemOverrides[override.component] = override.item;
+        });
+        return this
+    };
+
+    MaterialBuilder.prototype.addTextureOverride = function(component, texture) {
+        this.itemOverrides[component] = texture;
+        return this
+    };
+
+    MaterialBuilder.prototype.addTextureOverrides = function(textureOverrides) {
+        textureOverrides.forEach(override => {
+            this.textureOverrides[override.component] = override.texture;
+        });
         return this
     };
 
     MaterialBuilder.prototype.addMaterialProperties = function(properties) {
-        if (!this.materialProperties) this.materialProperties = {};
-        let keys = Object.keys(properties)
-        keys.forEach(key => this.materialProperties[key] = properties[key]);
+        let keys = Object.keys(properties);
+        keys.forEach(key => this.properties[key] = properties[key]);
         return this
     };
 
     MaterialBuilder.prototype.setMaterialType = function(type) {
         if (MaterialBuilder.materialTypes[type]) {
-            this.materialType = type;
-            let keys = Object.keys(MaterialBuilder.materialTypes[type])
-            if (keys.includes('components')) {
-                if (!this.components) this.components = [];
-                MaterialBuilder.materialTypes[type].components.forEach(key => this.components.pushUnique(key));
-            } else if (keys.includes('materialProperties')) {
-                Object.keys(MaterialBuilder.materialTypes[type].materialProperties).forEach(key => {
-                    if (!this.materialProperties) this.materialProperties = {};
-                    if (!this.materialProperties[key]) this.materialProperties[key] = materialTypes[type].materialProperties[key]
-                });
-            };
-        } else console.warn(`Invalid type for ${ComponentHandler.id}: ${type}`);
+            customConsole.error(`Invalid type for ${MaterialBuilder.id}: ${type}`);
+            return this;
+        }
+
+        this.materialType = type;
+        let keys = Object.keys(MaterialBuilder.materialTypes[type]);
+
+        if (keys.includes('components')) {
+            MaterialBuilder.materialTypes[type].components.forEach(component => {
+                this.addComponents(component);
+            });
+        }
+
+        if (keys.includes('properties')) {
+            MaterialBuilder.addMaterialProperties(materialTypes[type].properties);
+        };
+
         return this
     };
 
     MaterialBuilder.prototype.register = function() {
-        let materialKey = MaterialBuilder.materialTable[this.materialId];
+        let materialKey = MaterialBuilder.materialTable[this.id];
         if (typeof materialKey == 'number') {
             let keys = Object.keys(this)
-            keys.forEach(key => testmaterialList[materialKey][key] = this[key]);
-            console.log(`   Adjusting material "${this.materialId}"`);
+            keys.forEach(key => materials[materialKey][key] = this[key]);
+            customConsole.log(`   Adjusting material "${this.id}"`);
         } else {
-            MaterialBuilder.materialTable[this.materialId] = testmaterialList.length;
-            testmaterialList.push(this);
-            console.log(`   Registering material "${this.materialId}"`);
+            MaterialBuilder.materialTable[this.id] = materials.length;
+            materials.push(this);
+            customConsole.log(`   Registering material "${this.id}"`);
         }
     };
 
